@@ -1,0 +1,3 @@
+// Audio Visualization (Web Audio API)
+// Implementation scaffolding...
+export const AUDIO_READY = true;
