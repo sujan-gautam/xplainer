@@ -91,18 +91,18 @@ export function ApiKeyInput({ onApiKeyChange }: ApiKeyInputProps) {
         <div
           className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md"
           style={{
-            background: "#D1FAE5",
-            border: "1px solid #6EE7B7",
-            color: "#065F46",
+            background: "var(--pro-accent-light)",
+            border: "1px solid var(--pro-accent)",
+            color: "var(--pro-accent)",
           }}
         >
           <Check className="h-3 w-3" />
-          <span className="font-medium">Gemini API Connected</span>
+          <span className="font-medium text-[var(--pro-accent)]">Gemini API Connected</span>
         </div>
         <button
           onClick={() => setShowInput(true)}
           className="text-xs px-2 py-1 rounded transition-colors"
-          style={{ color: "#6B7280" }}
+          style={{ color: "var(--pro-text-muted)" }}
         >
           Edit
         </button>
@@ -115,18 +115,18 @@ export function ApiKeyInput({ onApiKeyChange }: ApiKeyInputProps) {
       {!showInput ? (
         <button
           onClick={() => setShowInput(true)}
-          className="w-full flex items-center justify-between text-xs px-3 py-2 rounded-md transition-colors"
+          className="w-full flex items-center justify-between text-xs px-3 py-2 rounded-md transition-colors hover:border-[var(--pro-accent)]"
           style={{
-            background: "#FFFFFF",
-            border: "1px solid #E5E7EB",
-            color: "#6B7280",
+            background: "var(--pro-surface)",
+            border: "1px solid var(--pro-border)",
+            color: "var(--pro-text-muted)",
           }}
         >
           <span className="flex items-center gap-1.5">
             <Key className="h-3.5 w-3.5" />
             Use your own Gemini API key (free)
           </span>
-          <Sparkles className="h-3 w-3" style={{ color: "#D1D5DB" }} />
+          <Sparkles className="h-3 w-3" style={{ color: "var(--pro-accent)" }} />
         </button>
       ) : (
         <motion.div
@@ -134,14 +134,14 @@ export function ApiKeyInput({ onApiKeyChange }: ApiKeyInputProps) {
           animate={{ opacity: 1, height: "auto" }}
           exit={{ opacity: 0, height: 0 }}
           className="rounded-md p-3 space-y-2"
-          style={{ background: "#FFFFFF", border: "1px solid #E5E7EB" }}
+          style={{ background: "var(--pro-surface)", border: "1px solid var(--pro-accent)" }}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold" style={{ color: "#1F2937" }}>
+            <span className="text-xs font-semibold" style={{ color: "var(--pro-text)" }}>
               Gemini API Key
             </span>
-            <button onClick={() => setShowInput(false)} className="p-0.5 rounded">
-              <X className="h-3.5 w-3.5" style={{ color: "#9CA3AF" }} />
+            <button onClick={() => setShowInput(false)} className="p-0.5 rounded hover:bg-white/10">
+              <X className="h-3.5 w-3.5" style={{ color: "var(--pro-text-muted)" }} />
             </button>
           </div>
 
@@ -155,17 +155,17 @@ export function ApiKeyInput({ onApiKeyChange }: ApiKeyInputProps) {
                   setTestResult(null);
                 }}
                 placeholder="AIza..."
-                className="w-full text-xs px-2.5 py-1.5 pr-7 rounded border focus:outline-none focus:ring-1"
+                className="w-full text-xs px-2.5 py-1.5 pr-7 rounded bg-[var(--pro-surface-solid)] border focus:outline-none focus:border-[var(--pro-accent)]"
                 style={{
-                  border: "1px solid #E5E7EB",
-                  color: "#1F2937",
+                  border: "1px solid var(--pro-border)",
+                  color: "var(--pro-text)",
                   fontFamily: "monospace",
                 }}
               />
               <button
                 onClick={() => setShowKey(!showKey)}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2"
-                style={{ color: "#9CA3AF" }}
+                style={{ color: "var(--pro-text-muted)" }}
               >
                 {showKey ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
               </button>
@@ -180,7 +180,7 @@ export function ApiKeyInput({ onApiKeyChange }: ApiKeyInputProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -5 }}
                 className="text-[11px] flex items-center gap-1"
-                style={{ color: "#065F46" }}
+                style={{ color: "var(--pro-accent)" }}
               >
                 <Check className="h-3 w-3" /> API key works! Ready to generate.
               </motion.div>
@@ -202,16 +202,16 @@ export function ApiKeyInput({ onApiKeyChange }: ApiKeyInputProps) {
             <button
               onClick={handleTest}
               disabled={!key.trim() || testing}
-              className="text-xs px-2.5 py-1 rounded font-medium transition-colors disabled:opacity-40"
-              style={{ background: "#F3F4F6", color: "#1F2937", border: "1px solid #E5E7EB" }}
+              className="text-xs px-2.5 py-1 rounded font-medium transition-colors disabled:opacity-40 hover:bg-white/10"
+              style={{ background: "var(--pro-surface-solid)", color: "var(--pro-text)", border: "1px solid var(--pro-border)" }}
             >
               {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : "Test"}
             </button>
             <button
               onClick={handleSave}
               disabled={!key.trim()}
-              className="text-xs px-3 py-1 rounded font-medium text-white transition-colors disabled:opacity-40"
-              style={{ background: "#10B981" }}
+              className="text-xs px-3 py-1 rounded font-medium text-black transition-colors disabled:opacity-40"
+              style={{ background: "var(--pro-accent)" }}
             >
               Save
             </button>

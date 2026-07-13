@@ -24,12 +24,12 @@ async function connectDB(): Promise<typeof mongoose> {
 
   if (!cached!.promise) {
     const opts = {
-      bufferEvents: false,
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 45000,
+      family: 4,
     };
-    cached!.promise = mongoose.connect(MONGO_URI!, opts as any).then((m) => m);
+    cached!.promise = mongoose.connect(MONGO_URI!, opts).then((m) => m);
 
   }
 

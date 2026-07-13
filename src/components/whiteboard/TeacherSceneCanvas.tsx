@@ -57,9 +57,9 @@ export function TeacherSceneCanvas({
     <div
       className="relative w-full h-full rounded-2xl overflow-hidden flex justify-center items-center"
       style={{
-        background: "linear-gradient(155deg, #F0FAF7 0%, #FAFFFE 45%, #F0F6FF 100%)",
-        border: "1.5px solid #D1E8E0",
-        boxShadow: "0 8px 32px -8px rgba(0,0,0,0.10)",
+        background: "var(--pro-surface-solid)",
+        border: "1px solid var(--pro-border)",
+        boxShadow: "var(--pro-shadow-lg)",
       }}
     >
       <SketchFilters />
@@ -71,18 +71,6 @@ export function TeacherSceneCanvas({
         className="engine-container"
       />
       
-      {/* HUD: Narration & Status can be overlaid on top of the Canvas */}
-      <div
-        className="absolute bottom-0 left-0 right-0 z-50 px-5 pt-3 pb-1.5 text-center font-caveat font-bold text-lg"
-        style={{
-          background: "rgba(255,255,255,0.98)",
-          borderTop: "1.5px solid #E8F0EC",
-          backdropFilter: "blur(18px)",
-          boxShadow: "0 -4px 20px -4px rgba(0,0,0,0.06)",
-        }}
-      >
-        {scene.narration}
-      </div>
     </div>
   );
 }

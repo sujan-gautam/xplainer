@@ -61,3 +61,64 @@ export async function DELETE(
     );
   }
 }
+
+/** PUT /api/projects/[id] — update an existing project */
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const body = await req.json();
+    const { title, summary, topic, readingLevel, scenes, thumbnailUrl } = body;
+
+    // Sanitize scenes: parse any fields that came in as JSON strings
+    const tryParse = (val: unknown): unknown => {
+      if (typeof val === "string") {
+        try { return JSON.parse(val); } catch { return val; }
+      }
+      return val;
+    };
+
+    const sanitizedScenes = Array.isArray(scenes) ? scenes.map((s) => ({
+      ...s,
+      objects: Array.isArray(s.objects) ? s.objects.map(tryParse) : tryParse(s.objects) ?? [],
+      actions: Array.isArray(s.actions) ? s.actions.map(tryParse) : tryParse(s.actions) ?? [],
+      keyTerms: Array.isArray(s.keyTerms) ? s.keyTerms : [],
+    })) : undefined;
+
+    await connectDB();
+    const updateData: any = {};
+    if (title) updateData.title = title;
+    if (summary !== undefined) updateData.summary = summary;
+    if (topic) updateData.topic = topic;
+    if (readingLevel) updateData.readingLevel = readingLevel;
+    if (thumbnailUrl) updateData.thumbnailUrl = thumbnailUrl;
+    if (sanitizedScenes) updateData.scenes = sanitizedScenes;
+    updateData.updatedAt = new Date();
+
+    const result = await Project.findOneAndUpdate(
+      { _id: id, userEmail: session.user.email },
+      { $set: updateData },
+      { new: true }
+    );
+
+    if (!result) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ project: result, ok: true });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("PUT /api/projects/[id] failed:", msg);
+    return NextResponse.json(
+      { error: "Failed to update project", detail: msg },
+      { status: 500 }
+    );
+  }
+}

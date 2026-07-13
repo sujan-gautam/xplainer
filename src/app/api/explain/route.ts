@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import ZAI from "z-ai-web-dev-sdk";
 import type {
   ExplainerPayload,
@@ -442,6 +444,13 @@ function validatePayload(payload: ExplainerPayload): string[] {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    return NextResponse.json<ExplainApiError>(
+      { ok: false, error: "Authentication required. Please sign in using the button on the bottom left." },
+      { status: 401 }
+    );
+  }
   let topic: string;
   let readingLevel: ReadingLevel = "standard";
   let geminiApiKey: string = "";

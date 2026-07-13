@@ -51,57 +51,26 @@ export function NarrationPanel({
   }, [stepId, visible, narration]);
 
   return (
-    <div
-      className="w-full rounded-xl p-4"
-      style={{
-        background: "linear-gradient(135deg, #FFFFFF 0%, #F9FAFB 100%)",
-        border: "1.5px solid #E5E7EB",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
-      }}
-    >
-      {/* Header row */}
-      <div className="flex items-center gap-2 mb-2.5">
-        <div
-          className="flex items-center justify-center rounded-lg"
-          style={{ width: 24, height: 24, background: "rgba(16,185,129,0.12)" }}
-        >
-          <BookOpen className="h-3.5 w-3.5" style={{ color: "#10B981" }} />
-        </div>
-        <span
-          className="text-[10px] font-bold uppercase tracking-widest"
-          style={{ color: "#9CA3AF" }}
-        >
-          Teacher
-        </span>
-        <motion.span
-          key={stepId}
-          className="ml-auto text-xs font-semibold px-2.5 py-0.5 rounded-full"
-          style={{
-            background: "rgba(16,185,129,0.1)",
-            color: "#065F46",
-            fontFamily: "var(--font-caveat), cursive",
-            fontSize: "12px",
-          }}
-          initial={{ opacity: 0, scale: 0.85 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: "spring", stiffness: 300 }}
-        >
-          {caption}
-        </motion.span>
-      </div>
-
-      {/* Narration text with word reveal */}
-      <AnimatePresence mode="wait">
-        {visible && (
-          <motion.div
-            key={stepId}
-            className="leading-relaxed"
-            style={{
-              fontFamily: "var(--font-caveat), cursive",
-              fontWeight: 600,
-              fontSize: "20px",
-              color: "#1F2937",
-              minHeight: "2.4em",
+    <div className="w-full flex justify-center">
+      <div
+        className="rounded px-4 py-1.5 max-w-4xl text-center inline-block"
+        style={{
+          background: "rgba(0, 0, 0, 0.75)",
+          backdropFilter: "blur(2px)",
+        }}
+      >
+        {/* Narration text with word reveal */}
+        <AnimatePresence mode="wait">
+          {visible && (
+            <motion.div
+              key={stepId}
+              className="leading-snug"
+              style={{
+                fontFamily: "var(--font-sans), sans-serif",
+                fontWeight: 500,
+                fontSize: "15px",
+                color: "#FFFFFF",
+              minHeight: "1.5em",
             }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -114,11 +83,11 @@ export function NarrationPanel({
                 className="inline-block"
                 style={{
                   marginRight: "0.3em",
-                  color: i < revealedCount ? "#1F2937" : "transparent",
+                  color: i < revealedCount ? "var(--pro-text)" : "transparent",
                   // Highlighted word effect for the most recently revealed word
                   background:
                     i === revealedCount - 1
-                      ? "rgba(16,185,129,0.18)"
+                      ? "var(--pro-accent-light)"
                       : "transparent",
                   borderRadius: "4px",
                   padding: "0 2px",
@@ -143,6 +112,7 @@ export function NarrationPanel({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -69,7 +69,8 @@ export function VideoExportButton({ scenes, sceneDurationSec = 5 }: VideoExportB
 
       // Download the video
       const title = "whiteboard-explainer";
-      downloadVideo(result.blob, `${title}.webm`);
+      const ext = result.mimeType.includes("mp4") ? "mp4" : "webm";
+      downloadVideo(result.blob, `${title}.${ext}`);
 
       // Also generate SRT subtitles
       const durations = scenes.map(() => sceneDurationSec);
@@ -105,16 +106,26 @@ export function VideoExportButton({ scenes, sceneDurationSec = 5 }: VideoExportB
         disabled={exporting || scenes.length === 0}
         className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md font-medium transition-colors disabled:opacity-40"
         style={{
-          background: done ? "#10B981" : exporting ? "#F3F4F6" : "#FFFFFF",
-          color: done ? "#FFFFFF" : "#1F2937",
-          border: "1px solid #E8F0EC",
+          background: done ? "var(--pro-accent)" : exporting ? "var(--pro-surface-solid)" : "var(--pro-surface)",
+          color: done ? "#000000" : "var(--pro-text)",
+          border: "1px solid var(--pro-border)",
         }}
       >
         {exporting ? (
-          <>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            {Math.round(progress * 100)}%
-          </>
+          <div className="flex flex-col gap-1 w-24">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Recording</span>
+              <span className="font-mono">{Math.round(progress * 100)}%</span>
+            </div>
+            <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+              <motion.div 
+                className="h-full rounded-full" 
+                style={{ background: "var(--pro-accent)" }}
+                animate={{ width: `${progress * 100}%` }} 
+                transition={{ duration: 0.1 }}
+              />
+            </div>
+          </div>
         ) : done ? (
           <>
             <Check className="h-3.5 w-3.5" />
@@ -128,32 +139,6 @@ export function VideoExportButton({ scenes, sceneDurationSec = 5 }: VideoExportB
         )}
       </button>
 
-      {/* Progress bar overlay */}
-      <AnimatePresence>
-        {exporting && (
-          <motion.div
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-lg shadow-lg"
-            style={{ background: "#1F2937", color: "#FFFFFF" }}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-          >
-            <div className="flex items-center gap-3">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">Recording video…</span>
-                <div className="w-48 h-1.5 rounded-full bg-gray-700 mt-1 overflow-hidden">
-                  <motion.div
-                    className="h-full bg-emerald-400 rounded-full"
-                    animate={{ width: `${progress * 100}%` }}
-                  />
-                </div>
-              </div>
-              <span className="text-xs font-mono">{Math.round(progress * 100)}%</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

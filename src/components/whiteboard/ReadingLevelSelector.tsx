@@ -43,7 +43,7 @@ export function ReadingLevelSelector({
 }: ReadingLevelSelectorProps) {
   return (
     <div
-      className={`inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200 ${
+      className={`inline-flex items-center gap-1 p-1 rounded-md bg-[var(--pro-surface)] border border-[var(--pro-border)] ${
         disabled ? "opacity-50 pointer-events-none" : ""
       }`}
       role="radiogroup"
@@ -60,13 +60,13 @@ export function ReadingLevelSelector({
             aria-checked={isActive}
             onClick={() => onChange(lvl.value)}
             disabled={disabled}
-            className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
+            className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors"
             title={lvl.description}
           >
             {isActive && (
               <motion.div
                 className="absolute inset-0 rounded-md"
-                style={{ background: "#000000" }}
+                style={{ background: "var(--pro-accent)", boxShadow: "var(--pro-shadow-sm)" }}
                 layoutId="reading-level-pill"
                 transition={{ type: "spring", stiffness: 320, damping: 28 }}
               />
@@ -74,10 +74,10 @@ export function ReadingLevelSelector({
             <span className="relative z-10 flex items-center gap-1.5">
               <Icon
                 className="h-3.5 w-3.5"
-                style={{ color: isActive ? "#FFFFFF" : "var(--pro-text-muted)" }}
+                style={{ color: isActive ? "#000000" : "var(--pro-text-muted)" }}
               />
               <span
-                style={{ color: isActive ? "#FFFFFF" : "var(--pro-text-muted)" }}
+                style={{ color: isActive ? "#000000" : "var(--pro-text-muted)" }}
               >
                 {lvl.label}
               </span>

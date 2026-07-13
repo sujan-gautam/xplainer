@@ -16,10 +16,16 @@ export async function GET() {
     await connectDB();
     const projects = await Project.find({ userEmail: session.user.email })
       .sort({ updatedAt: -1 })
-      .lean()
-      .select("-scenes"); // exclude scenes for list view (perf)
+      .lean();
 
-    return NextResponse.json({ projects });
+    // Strip scene data but keep count for display
+    const projectList = projects.map((p) => ({
+      ...p,
+      sceneCount: Array.isArray(p.scenes) ? p.scenes.length : 0,
+      scenes: undefined,
+    }));
+
+    return NextResponse.json({ projects: projectList });
   } catch (err) {
     console.error("GET /api/projects failed:", err);
     return NextResponse.json(
@@ -49,6 +55,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields (title, scenes)" }, { status: 400 });
     }
 
+    // Sanitize scenes: parse any fields that came in as JSON strings
+    const tryParse = (val: unknown): unknown => {
+      if (typeof val === "string") {
+        try { return JSON.parse(val); } catch { return val; }
+      }
+      return val;
+    };
+
+    const sanitizedScenes = (scenes as IScene[]).map((s) => ({
+      ...s,
+      objects: Array.isArray(s.objects) ? s.objects.map(tryParse) : tryParse(s.objects) ?? [],
+      actions: Array.isArray(s.actions) ? s.actions.map(tryParse) : tryParse(s.actions) ?? [],
+      keyTerms: Array.isArray(s.keyTerms) ? s.keyTerms : [],
+    }));
+
     await connectDB();
     const project = await Project.create({
       userId: (session.user as { id?: string }).id || session.user.email!,
@@ -57,15 +78,16 @@ export async function POST(req: NextRequest) {
       summary: summary || "",
       topic: topic || title,
       readingLevel: readingLevel || "standard",
-      scenes: scenes as IScene[],
+      scenes: sanitizedScenes,
       thumbnailUrl,
     });
 
     return NextResponse.json({ project, ok: true }, { status: 201 });
   } catch (err) {
-    console.error("POST /api/projects failed:", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("POST /api/projects failed:", msg);
     return NextResponse.json(
-      { error: "Failed to save project", detail: err instanceof Error ? err.message : String(err) },
+      { error: "Failed to save project", detail: msg },
       { status: 500 }
     );
   }

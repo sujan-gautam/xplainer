@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, GraduationCap, BookOpen } from "lucide-react";
+import { useSession } from "next-auth/react";
 
 import type {
   ExplainerPayload,
@@ -49,20 +50,33 @@ const SAMPLE_TOPICS = [
 ];
 
 export function WhiteboardExplainer() {
+  const { data: session } = useSession();
+  const sessionRef = useRef(session);
+  useEffect(() => { sessionRef.current = session; }, [session]);
+
   const [topic, setTopic] = useState("");
   const [phase, setPhase] = useState<ExplainerPhase>("idle");
   const [loadingStage, setLoadingStage] = useState<LoadingStage>("queued");
   const [errorMsg, setErrorMsg] = useState("");
   const [errorDetail, setErrorDetail] = useState<string | undefined>(undefined);
   const [payload, setPayload] = useState<ExplainerPayload | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [muted, setMuted] = useState(false);
   const [soundFxOn, setSoundFxOn] = useState(true);
   const [speechReady, setSpeechReady] = useState(false);
   const [readingLevel, setReadingLevel] = useState<ReadingLevel>("standard");
+  const [showCaptions, setShowCaptions] = useState(true);
+  const [showTakeaway, setShowTakeaway] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(0);
   const [voiceId, setVoiceId] = useState<string>(DEFAULT_VOICE_ID);
   const [geminiApiKey, setGeminiApiKey] = useState<string>("");
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const speechControllerRef = useRef<ReturnType<typeof speak> | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
@@ -115,6 +129,12 @@ export function WhiteboardExplainer() {
   }, []);
 
   const generate = useCallback(async (topicToUse: string) => {
+    if (!sessionRef.current) {
+      setErrorMsg("Secured login required. Please sign in with Google using the button on the bottom left.");
+      setErrorDetail("You must be authenticated to use the AI lesson generation tool.");
+      setPhase("error");
+      return;
+    }
     const t = topicToUse.trim();
     if (!t) return;
     unlockAudio();
@@ -123,6 +143,7 @@ export function WhiteboardExplainer() {
     setLoadingStage("queued");
     setErrorMsg("");
     setErrorDetail(undefined);
+    setProjectId(null);
     setPayload(null);
     setCurrentStepIdx(0);
     cancelAllSpeech();
@@ -425,62 +446,91 @@ export function WhiteboardExplainer() {
 
   return (
     <div
-      className="w-full max-w-7xl mx-auto flex flex-col"
-      style={{ minHeight: "100vh", background: "#FFFFFF" }}
+      className="w-screen h-screen overflow-hidden flex bg-[#09090B] text-[var(--pro-text)]"
       suppressHydrationWarning
     >
-      {/* ── Header — logo left, nav right ── */}
-      <header
-        className="flex items-center justify-between px-6 py-4"
-        style={{ borderBottom: "1px solid var(--pro-border)" }}
-      >
-        <div className="flex items-center gap-2">
-          <div
-            className="flex items-center justify-center rounded-lg"
-            style={{ width: 30, height: 30, background: "linear-gradient(135deg, #10B981, #0EA5E9)" }}
+      <AnimatePresence>
+        {showSplash && (
+          <motion.div
+            key="splash"
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#09090B]"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.05 }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
           >
-            <GraduationCap className="h-4 w-4 text-white" />
-          </div>
-          <span className="text-lg font-bold" style={{ color: "var(--pro-text)", fontFamily: "var(--font-caveat), cursive", fontSize: "20px" }}>
-            Whiteboard AI
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          {payload && payload.scenes.length > 0 && (
-            <VideoExportButton scenes={payload.scenes} />
-          )}
-          <ProjectManager
-            currentPayload={payload}
-            currentTopic={topic}
-            onLoadProject={(p, t) => {
-              cancelAllSpeech();
-              setPayload(p);
-              setTopic(t);
-              setCurrentStepIdx(0);
-              setPhase("ready");
-            }}
-          />
-          <AuthButton />
-        </div>
-      </header>
+            <motion.div
+              initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 1, ease: "easeOut" }}
+              className="flex flex-col items-center gap-6"
+            >
+              <motion.div
+                className="w-24 h-24 rounded-2xl flex items-center justify-center"
+                style={{ background: "var(--pro-accent)", boxShadow: "var(--pro-glow)" }}
+                initial={{ rotate: -15, scale: 0.8 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ duration: 1, type: "spring", bounce: 0.5 }}
+              >
+                <span className="text-5xl text-black font-bold select-none leading-none pt-2">श्री</span>
+              </motion.div>
+              
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5, duration: 1 }}
+                className="text-center"
+              >
+                <h1 className="text-3xl font-bold tracking-[0.2em] text-[var(--pro-text)] uppercase mb-2">Shree AI</h1>
+                <p className="text-sm text-[var(--pro-text-muted)] tracking-widest uppercase">Studio Workspace</p>
+              </motion.div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* ── Two-column layout ── */}
-      <div className="flex-1 flex flex-col lg:flex-row">
-        {/* LEFT COLUMN — Create form */}
-        <aside
-          className="w-full lg:w-[35%] p-6 flex flex-col gap-5"
-          style={{ borderRight: "1px solid var(--pro-border)" }}
-        >
+      {/* 1. Thin Rail Navigation */}
+      <div className="w-16 h-full flex flex-col items-center py-6 border-r border-[var(--pro-border)] bg-[var(--pro-surface-solid)] z-50 shrink-0 justify-between">
+        <div className="flex flex-col items-center gap-8 w-full">
+          <motion.div 
+            className="w-10 h-10 rounded bg-[var(--pro-accent)] flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.3)] cursor-pointer"
+            whileHover={{ scale: 1.05, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            initial={{ rotate: -180, scale: 0 }}
+            animate={{ rotate: 0, scale: 1 }}
+            transition={{ delay: 2.2, type: "spring", stiffness: 200, damping: 20 }}
+          >
+            <span className="text-xl text-black font-bold leading-none select-none pt-1">श्री</span>
+          </motion.div>
+          <div className="flex flex-col items-center w-full">
+            <ProjectManager
+              compact
+              currentPayload={payload} 
+              currentTopic={topic}
+              currentProjectId={projectId}
+              onProjectIdChange={setProjectId}
+              onLoadProject={(p, t, id) => { cancelAllSpeech(); setPayload(p); setTopic(t); setProjectId(id); setCurrentStepIdx(0); setPhase("ready"); }}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center w-full">
+          <AuthButton compact />
+        </div>
+      </div>
+
+      {/* 2. Control Panel (Properties Inspector) */}
+      <div className="w-[320px] lg:w-[380px] h-full flex flex-col border-r border-[var(--pro-border)] bg-[var(--pro-surface-alt)] backdrop-blur-xl z-10 shrink-0 overflow-y-auto pro-scroll">
+        <div className="px-5 pt-5 pb-3 border-b border-[var(--pro-border)] flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold mb-1" style={{ color: "var(--pro-text)", fontFamily: "var(--font-caveat), cursive", fontSize: "20px" }}>
-              Create a Lesson
-            </h2>
-            <p className="text-sm" style={{ color: "var(--pro-text-muted)" }}>
-              Enter any topic and let the AI teacher explain it step by step.
-            </p>
+            <span className="text-[9px] font-bold tracking-[0.15em] uppercase text-[var(--pro-text-muted)] block mb-0.5">Workspace</span>
+            <h2 className="text-sm font-black tracking-wide uppercase text-[var(--pro-text)]">Lesson Generator</h2>
           </div>
+          <span className="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-[var(--pro-accent-light)] text-[var(--pro-accent)] border border-[var(--pro-accent)]/20">PRO</span>
+        </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <aside className="p-5 flex flex-col gap-5">
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div>
               <label className="text-xs font-semibold uppercase tracking-wide block mb-1.5" style={{ color: "var(--pro-text-muted)" }}>
                 Your Idea
@@ -490,9 +540,15 @@ export function WhiteboardExplainer() {
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. How backends work, How Google search works..."
                 disabled={isBusy}
-                rows={4}
-                className="w-full resize-none rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 disabled:opacity-50"
-                style={{ background: "var(--pro-surface)", border: "1px solid var(--pro-border)", color: "var(--pro-text)" }}
+                className="w-full resize-none rounded-xl p-4 text-sm focus:outline-none transition-all disabled:opacity-50"
+                style={{ 
+                  height: "120px", 
+                  background: "rgba(255,255,255,0.03)", 
+                  border: "1px solid rgba(255,255,255,0.08)", 
+                  color: "var(--pro-text)",
+                }}
+                onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pro-accent)"; e.currentTarget.style.background = "rgba(255,255,255,0.06)"; }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -537,10 +593,10 @@ export function WhiteboardExplainer() {
                       type="button"
                       onClick={() => handleSampleClick(s)}
                       disabled={isBusy}
-                      className="text-xs px-3 py-1.5 rounded-md transition-colors disabled:opacity-50"
-                      style={{ background: "var(--pro-surface)", border: "1px solid var(--pro-border)", color: "var(--pro-text-muted)" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#000000"; e.currentTarget.style.color = "#000000"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--pro-border)"; e.currentTarget.style.color = "var(--pro-text-muted)"; }}
+                      className="text-xs px-3.5 py-2 rounded-lg transition-colors disabled:opacity-50"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)", color: "var(--pro-text-muted)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = "rgba(212, 175, 55, 0.3)"; e.currentTarget.style.color = "var(--pro-text)"; e.currentTarget.style.background = "rgba(212, 175, 55, 0.05)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.05)"; e.currentTarget.style.color = "var(--pro-text-muted)"; e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
                     >
                       {s}
                     </button>
@@ -552,10 +608,10 @@ export function WhiteboardExplainer() {
             <button
               type="submit"
               disabled={isBusy || !topic.trim()}
-              className="w-full h-11 rounded-md text-sm font-semibold text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              style={{ background: "#000000" }}
-              onMouseEnter={(e) => { if (!isBusy) e.currentTarget.style.background = "#1F2937"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "#000000"; }}
+              className="w-full h-11 rounded-md text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              style={{ background: "var(--pro-accent)", color: "#000000", boxShadow: "var(--pro-glow)" }}
+              onMouseEnter={(e) => { if (!isBusy) { e.currentTarget.style.background = "var(--pro-accent-hover)"; e.currentTarget.style.transform = "translateY(-1px)"; } }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pro-accent)"; e.currentTarget.style.transform = "translateY(0)"; }}
             >
               {isBusy ? (
                 <>
@@ -571,35 +627,36 @@ export function WhiteboardExplainer() {
             </button>
           </form>
         </aside>
+      </div>
 
-        {/* RIGHT COLUMN — Preview + Scene navigation */}
-        <main className="w-full lg:w-[65%] p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {isBusy && (
-                <motion.div className="w-2 h-2 rounded-full" style={{ background: "#000000" }} animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity }} />
-              )}
-              <span className="text-sm font-medium" style={{ color: "var(--pro-text-muted)" }}>
-                {isBusy ? "Generating scenes..." : payload ? payload.title : "Whiteboard Video Preview"}
-              </span>
-            </div>
-            {payload && !isBusy && (
-              <span className="text-xs font-mono" style={{ color: "var(--pro-text-light)" }}>
-                {payload.scenes.length} scenes
-              </span>
-            )}
+      {/* 3. Center Canvas (The Stage) */}
+      <div className="flex-1 h-full flex flex-col relative overflow-hidden bg-[#09090B]">
+        {/* Dot Grid Background */}
+        <div className="absolute inset-0 pointer-events-none opacity-[0.05] z-0" style={{ backgroundImage: "radial-gradient(#FFFFFF 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+        
+        {/* Top Status Bar */}
+        <div className="absolute top-0 left-0 w-full h-14 border-b border-[var(--pro-border)] bg-[var(--pro-surface)] backdrop-blur-md z-20 flex items-center justify-between px-6">
+          <div className="flex items-center gap-3">
+             <span className="text-xs font-mono px-2 py-1 rounded bg-black/50 border" style={{ color: "var(--pro-accent)", borderColor: "var(--pro-accent-light)" }}>Engine: V2 Active</span>
+             {isBusy && <span className="text-xs text-[var(--pro-text-muted)] flex items-center gap-2"><motion.div className="w-1.5 h-1.5 rounded-full bg-[var(--pro-accent)]" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity }} /> Rendering Workspace...</span>}
           </div>
+          <div className="flex items-center gap-3">
+            {payload && payload.scenes.length > 0 && <VideoExportButton scenes={payload.scenes} />}
+          </div>
+        </div>
 
-          <div className="flex-1 min-h-[400px]">
+        <main className="w-full h-full pt-20 p-4 flex flex-col gap-3 relative z-0 overflow-y-auto pro-scroll">
+          <div className="w-full flex-1 min-h-0 flex flex-col">
             <AnimatePresence mode="wait">
               {phase === "idle" && (
                 <motion.div
                   key="idle"
                   suppressHydrationWarning
-                  className="w-full h-full rounded-2xl p-12 text-center flex flex-col items-center justify-center"
+                  className="w-full flex-1 min-h-[400px] rounded-md p-12 text-center flex flex-col items-center justify-center"
                   style={{
-                    background: "linear-gradient(160deg, #F0FAF7 0%, #FAFFFE 50%, #F0F6FF 100%)",
-                    border: "1.5px dashed #A7F3D0",
+                    background: "var(--pro-surface-alt)",
+                    border: "1px solid var(--pro-border)",
+                    backdropFilter: "blur(16px)"
                   }}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -607,28 +664,28 @@ export function WhiteboardExplainer() {
                 >
                   <motion.div
                     suppressHydrationWarning
-                    className="flex items-center justify-center rounded-2xl mb-5"
-                    style={{ width: 64, height: 64, background: "linear-gradient(135deg, #10B981, #0EA5E9)", boxShadow: "0 8px 24px rgba(16,185,129,0.25)" }}
-                    animate={{ scale: [1, 1.06, 1], rotate: [0, -3, 3, 0] }}
-                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                    className="flex items-center justify-center rounded-md mb-5"
+                    style={{ width: 64, height: 64, background: "var(--pro-accent)", boxShadow: "var(--pro-glow)" }}
+                    animate={{ scale: [1, 1.02, 1] }}
+                    transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
                   >
-                    <GraduationCap className="h-8 w-8 text-white" />
+                    <GraduationCap className="h-8 w-8 text-black" />
                   </motion.div>
                   <h3
                     className="text-xl font-bold mb-2"
-                    style={{ color: "#1F2937", fontFamily: "var(--font-caveat), cursive", fontSize: "22px" }}
+                    style={{ color: "var(--pro-text)", fontFamily: "var(--font-sans), sans-serif", fontSize: "22px", letterSpacing: "-0.5px" }}
                   >
-                    Your Whiteboard is Ready
+                    Shree AI is Ready
                   </h3>
-                  <p className="text-sm max-w-xs" style={{ color: "#6B7280" }}>
+                  <p className="text-sm max-w-xs" style={{ color: "var(--pro-text-muted)" }}>
                     Pick a topic on the left. The AI teacher will draw, narrate, and explain it step by step.
                   </p>
-                  <div className="mt-6 flex items-center gap-2 text-xs" style={{ color: "#9CA3AF" }}>
+                  <div className="mt-6 flex items-center gap-2 text-xs" style={{ color: "var(--pro-text-light)" }}>
                     {["📚 Rich visuals", "✏️ Hand-drawn", "🎙️ Narrated"].map((tag) => (
                       <span
                         key={tag}
                         className="px-2.5 py-1 rounded-full"
-                        style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)", color: "#047857" }}
+                        style={{ background: "var(--pro-surface-solid)", border: "1px solid var(--pro-border)", color: "var(--pro-text-muted)" }}
                       >
                         {tag}
                       </span>
@@ -637,12 +694,13 @@ export function WhiteboardExplainer() {
                   
                   {/* Dev Mode: Paste JSON */}
                   <div className="mt-8 w-full max-w-md">
-                    <details className="text-left w-full border border-gray-200 rounded-lg p-2 bg-white/50">
-                      <summary className="text-xs font-bold text-gray-500 cursor-pointer select-none">Dev Mode: Paste JSON Script</summary>
+                    <details className="text-left w-full border rounded-lg p-2 transition-colors" style={{ background: "var(--pro-surface)", borderColor: "var(--pro-border)" }}>
+                      <summary className="text-xs font-bold cursor-pointer select-none" style={{ color: "var(--pro-text-muted)" }}>Dev Mode: Paste JSON Script</summary>
                       <div className="mt-2 flex flex-col gap-2">
                         <textarea 
                           id="dev-json-input"
-                          className="w-full h-32 p-2 text-xs font-mono border rounded-md"
+                          className="w-full h-32 p-2 text-xs font-mono border rounded-md focus:outline-none focus:border-[var(--pro-accent)]"
+                          style={{ background: "var(--pro-surface-solid)", borderColor: "var(--pro-border)", color: "var(--pro-text)" }}
                           placeholder='{"id":"test","title":"Test","scenes":[]}'
                         />
                         <button 
@@ -675,7 +733,8 @@ export function WhiteboardExplainer() {
                               alert("Invalid JSON format. Make sure it contains a 'scenes' array.\n\nError: " + (e as Error).message);
                             }
                           }}
-                          className="px-3 py-1.5 bg-gray-800 text-white text-xs font-bold rounded hover:bg-gray-700"
+                          className="px-3 py-1.5 text-black text-xs font-bold rounded transition-colors"
+                          style={{ background: "var(--pro-accent)" }}
                         >
                           Render Script
                         </button>
@@ -696,12 +755,12 @@ export function WhiteboardExplainer() {
               {(phase === "ready" || phase === "playing" || phase === "paused" || phase === "ended") && payload && currentScene && (
                 <motion.div
                   key="explainer"
-                  className="w-full h-full flex flex-col gap-4"
+                  className="w-full flex-1 min-h-0 flex flex-col gap-3"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                 >
-                  <div className="w-full aspect-[16/10] min-h-[360px]">
+                  <div className="w-full flex-1 min-h-[250px] relative group">
                     <TeacherSceneCanvas
                       scene={currentScene}
                       isPlaying={phase === "playing"}
@@ -709,11 +768,34 @@ export function WhiteboardExplainer() {
                       allScenes={payload.scenes}
                       sceneIndex={currentStepIdx}
                     />
+                    {/* Floating Takeaway (Top Right) */}
+                    <AnimatePresence>
+                      {showTakeaway && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.9, y: -10 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.9, y: -10 }}
+                          className="absolute top-4 right-4 z-50 max-w-xs md:max-w-sm drop-shadow-xl"
+                        >
+                          <StepTakeaway takeaway={currentScene.takeaway ?? currentScene.caption} stepId={currentScene.id} visible />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Floating Narration (Bottom Center) */}
+                    <AnimatePresence>
+                      {showCaptions && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 10 }}
+                          className="absolute bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-3xl z-50 transition-opacity duration-300 opacity-95 group-hover:opacity-100 drop-shadow-2xl"
+                        >
+                          <NarrationPanel narration={currentScene.narration} caption={currentScene.caption} stepId={currentScene.id} visible />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-
-                  <NarrationPanel narration={currentScene.narration} caption={currentScene.caption} stepId={currentScene.id} visible />
-
-                  <StepTakeaway takeaway={currentScene.takeaway ?? currentScene.caption} stepId={currentScene.id} visible />
 
                   <PremiumControls
                     phase={phase === "ready" ? "ready" : phase === "playing" ? "playing" : phase === "paused" ? "paused" : "ended"}
@@ -729,6 +811,10 @@ export function WhiteboardExplainer() {
                     onToggleMute={handleToggleMute}
                     onToggleSoundFx={handleToggleSoundFx}
                     onDownloadScript={handleDownloadScript}
+                    showCaptions={showCaptions}
+                    showTakeaway={showTakeaway}
+                    onToggleCaptions={() => setShowCaptions(!showCaptions)}
+                    onToggleTakeaway={() => setShowTakeaway(!showTakeaway)}
                   />
                 </motion.div>
               )}
@@ -737,17 +823,14 @@ export function WhiteboardExplainer() {
 
           {/* Scene navigation cards — teacher lesson chapters */}
           {payload && payload.scenes.length > 0 && !isBusy && (
-            <div
-              className="flex items-center gap-3 p-3 rounded-xl overflow-x-auto"
-              style={{ background: "var(--pro-surface)", border: "1px solid var(--pro-border)" }}
-            >
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <BookOpen className="h-3.5 w-3.5" style={{ color: "#10B981" }} />
-                <span className="text-xs font-bold uppercase tracking-wide" style={{ color: "var(--pro-text-muted)" }}>
-                  Lessons
+            <div className="flex flex-col gap-2 shrink-0">
+              <div className="flex items-center gap-2 px-1">
+                <BookOpen className="h-3.5 w-3.5" style={{ color: "var(--pro-accent)" }} />
+                <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--pro-text-muted)" }}>
+                  Chapters
                 </span>
               </div>
-              <div className="flex items-center gap-2 flex-1 overflow-x-auto pro-scroll">
+              <div className="flex items-center gap-2 overflow-x-auto pro-scroll pb-2">
                 {payload.scenes.map((scene, i) => {
                   const isActive = i === currentStepIdx;
                   const isPast = i < currentStepIdx;
@@ -761,32 +844,27 @@ export function WhiteboardExplainer() {
                           window.setTimeout(() => playStep(i), 100);
                         }
                       }}
-                      className="flex-shrink-0 px-3 py-2.5 rounded-xl text-center transition-all min-w-[90px]"
+                      className="flex-shrink-0 flex flex-col items-start px-3 py-2 rounded-lg transition-all min-w-[120px] max-w-[160px] text-left border"
                       style={{
                         background: isActive
-                          ? "linear-gradient(135deg, #10B981, #0EA5E9)"
-                          : isPast
-                          ? "rgba(16,185,129,0.07)"
-                          : "#FFFFFF",
-                        border: isActive
-                          ? "1.5px solid #10B981"
-                          : isPast
-                          ? "1.5px solid rgba(16,185,129,0.3)"
-                          : "1.5px solid var(--pro-border)",
-                        color: isActive ? "#FFFFFF" : isPast ? "#065F46" : "var(--pro-text-muted)",
+                          ? "rgba(212, 175, 55, 0.15)"
+                          : "var(--pro-surface-solid)",
+                        borderColor: isActive
+                          ? "var(--pro-accent)"
+                          : "var(--pro-border)",
                       }}
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
                     >
                       <div
-                        className="text-[10px] font-black mb-0.5 font-mono"
-                        style={{ opacity: isActive ? 0.8 : 0.5 }}
+                        className="text-[10px] font-bold mb-1"
+                        style={{ color: isActive ? "var(--pro-accent)" : "var(--pro-text-muted)" }}
                       >
-                        {isPast ? "✓" : String(i + 1).padStart(2, "0")}
+                        STEP {String(i + 1).padStart(2, "0")}
                       </div>
                       <div
-                        className="text-[11px] font-semibold truncate max-w-[80px]"
-                        style={{ fontFamily: "var(--font-caveat), cursive", fontSize: "13px" }}
+                        className="text-xs font-medium truncate w-full"
+                        style={{ fontFamily: "var(--font-sans), sans-serif", color: isActive ? "#FFFFFF" : "var(--pro-text-muted)" }}
                       >
                         {scene.caption}
                       </div>

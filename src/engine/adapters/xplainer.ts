@@ -6,15 +6,15 @@ import { matchSvgKind } from '@/components/whiteboard/PremiumObjectSvgs';
 import { fetchIconifyIcon } from '@/lib/explainer/iconify';
 
 const FALLBACK_ICONS: Record<string, { collection: string; icon: string; color: string }> = {
-  "server": { collection: "mdi", icon: "server", color: "#6366F1" },
-  "database": { collection: "mdi", icon: "database", color: "#8B5CF6" },
-  "phone": { collection: "mdi", icon: "cellphone", color: "#10B981" },
-  "computer": { collection: "mdi", icon: "computer", color: "#3B82F6" },
-  "api": { collection: "mdi", icon: "api", color: "#3B82F6" },
-  "robot": { collection: "mdi", icon: "robot", color: "#F59E0B" },
-  "cabinet": { collection: "mdi", icon: "file-cabinet", color: "#8B5CF6" },
-  "document": { collection: "mdi", icon: "file-document-multiple", color: "#3B82F6" },
-  "box": { collection: "mdi", icon: "cube-outline", color: "#6B7280" }
+  "server": { collection: "mdi", icon: "server", color: "#D4AF37" },
+  "database": { collection: "mdi", icon: "database", color: "#D4AF37" },
+  "phone": { collection: "mdi", icon: "cellphone", color: "#D4AF37" },
+  "computer": { collection: "mdi", icon: "computer", color: "#D4AF37" },
+  "api": { collection: "mdi", icon: "api", color: "#D4AF37" },
+  "robot": { collection: "mdi", icon: "robot", color: "#D4AF37" },
+  "cabinet": { collection: "mdi", icon: "file-cabinet", color: "#D4AF37" },
+  "document": { collection: "mdi", icon: "file-document-multiple", color: "#D4AF37" },
+  "box": { collection: "mdi", icon: "cube-outline", color: "#D4AF37" }
 };
 
 export class XplainerAdapter {
@@ -174,28 +174,40 @@ export class XplainerAdapter {
 
       ctx.save();
       ctx.globalAlpha = connOpacity * 0.6;
-      ctx.strokeStyle = '#94A3B8';
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
       ctx.lineWidth = 3;
       ctx.setLineDash([10, 10]);
       ctx.lineDashOffset = -this.engine.timeline.currentTime * 20; // Animate dash
       
       ctx.beginPath();
       ctx.moveTo(fromPos.x, fromPos.y);
-      // Simple quadratic curve logic
-      const cpX = (fromPos.x + toPos.x) / 2;
-      const cpY = Math.min(fromPos.y, toPos.y) - 50; 
+      
+      // Calculate proper arc using normal vector to avoid squashed interpolations on vertical lines
+      const dx = toPos.x - fromPos.x;
+      const dy = toPos.y - fromPos.y;
+      const midX = (fromPos.x + toPos.x) / 2;
+      const midY = (fromPos.y + toPos.y) / 2;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      
+      // Bow the curve slightly. nx, ny is the normal vector.
+      const bow = 40;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const cpX = midX + nx * bow;
+      const cpY = midY + ny * bow;
+      
       ctx.quadraticCurveTo(cpX, cpY, toPos.x, toPos.y);
       ctx.stroke();
       
       // Draw label on connection
       if (conn.label) {
-        ctx.fillStyle = '#64748B';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.font = '14px "Inter", sans-serif';
         ctx.textAlign = 'center';
-        // Calculate point halfway along the curve
-        const t = 0.5;
-        const lx = (1 - t) * (1 - t) * fromPos.x + 2 * (1 - t) * t * cpX + t * t * toPos.x;
-        const ly = (1 - t) * (1 - t) * fromPos.y + 2 * (1 - t) * t * cpY + t * t * toPos.y;
+        
+        // At t=0.5, a quadratic bezier evaluates to exactly: mid + 0.5 * normal * bow
+        const lx = midX + nx * bow * 0.5;
+        const ly = midY + ny * bow * 0.5;
         
         ctx.fillText(conn.label, lx, ly - 10);
       }
@@ -216,8 +228,9 @@ export class XplainerAdapter {
         if (targetId) {
           const targetPos = this.targetPositions.get(targetId);
           if (targetPos) {
-            idealX = basePos.x + (targetPos.x - basePos.x) * moveProgress;
-            idealY = basePos.y + (targetPos.y - basePos.y) * moveProgress;
+            // Offset the target position so it acts like a badge on the bottom right
+            idealX = basePos.x + (targetPos.x + 25 - basePos.x) * moveProgress;
+            idealY = basePos.y + (targetPos.y + 25 - basePos.y) * moveProgress;
           }
         }
       }
@@ -281,6 +294,11 @@ export class XplainerAdapter {
        
        this.objectsToRender.forEach(other => {
           if (other.id !== obj.id) {
+             // Skip collision if one object is targeting the other (merging)
+             if (this.objectTargets.get(obj.id) === other.id || this.objectTargets.get(other.id) === obj.id) {
+               return;
+             }
+             
              const pOther = this.physicsState.get(other.id)!;
              const iOther = idealPositions.get(other.id)!;
              
@@ -344,25 +362,29 @@ export class XplainerAdapter {
         }
       } else {
         renderer.drawRect(x - size/2, y - size/2, size, size, {
-          fill: '#10B981',
-          stroke: '#065F46',
+          fill: 'rgba(212,175,55,0.2)',
+          stroke: '#D4AF37',
           strokeWidth: 4
         });
       }
       
-      ctx.shadowColor = 'transparent';
-      ctx.fillStyle = `#374151`;
-      // Scale font size slightly as well
-      const fontSize = Math.max(12, Math.min(20, baseSize * 0.25));
-      ctx.font = `bold ${fontSize}px "Caveat", cursive`;
-      ctx.textAlign = 'center';
-      
-      // If spotlighted, highlight the label
-      if (this.spotlightId === obj.id) {
-        ctx.fillStyle = '#3B82F6';
+      // Only draw text if it's not fully merged into another object
+      const moveProgress = this.engine.timeline.getValue(obj.id + '_moveProgress') ?? 0;
+      if (moveProgress < 0.8) {
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = `#E5E7EB`;
+        // Scale font size slightly as well
+        const fontSize = Math.max(12, Math.min(20, baseSize * 0.25));
+        ctx.font = `bold ${fontSize}px "Caveat", cursive`;
+        ctx.textAlign = 'center';
+        
+        // If spotlighted, highlight the label
+        if (this.spotlightId === obj.id) {
+          ctx.fillStyle = '#D4AF37';
+        }
+        // Keep label tight to the icon
+        ctx.fillText(obj.id, x, y + size/2 + fontSize + 4);
       }
-      // Keep label tight to the icon
-      ctx.fillText(obj.id, x, y + size/2 + fontSize + 4);
       
       ctx.restore();
     });

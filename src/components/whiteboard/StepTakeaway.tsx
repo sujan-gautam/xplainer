@@ -33,7 +33,7 @@ export function StepTakeaway({ takeaway, stepId, visible }: StepTakeawayProps) {
             </svg>
           </div>
           <div className="flex-1 min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-widest block mb-0.5" style={{ color: "var(--pro-text-muted)" }}>
+            <span className="text-[10px] font-bold uppercase tracking-widest block mb-0.5" style={{ color: "#E4E4E7" }}>
               Key Takeaway
             </span>
             <p className="text-sm leading-snug" style={{ color: "var(--pro-text)" }}>

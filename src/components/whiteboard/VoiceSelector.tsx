@@ -94,10 +94,11 @@ export function VoiceSelector({ value, onChange, disabled }: VoiceSelectorProps)
       <AnimatePresence>
         {open && (
           <motion.div
-            className="absolute z-50 mt-1 w-full rounded-md overflow-hidden shadow-lg"
+            className="absolute z-50 mt-1 w-full rounded-md overflow-hidden"
             style={{
-              background: "var(--pro-surface)",
+              background: "var(--pro-bg)",
               border: "1px solid var(--pro-border)",
+              boxShadow: "var(--pro-shadow-lg)",
               maxHeight: "360px",
               overflowY: "auto",
             }}
@@ -181,7 +182,7 @@ function VoiceRow({
       }}
       onClick={onSelect}
       onMouseEnter={(e) => {
-        if (!selected) e.currentTarget.style.background = "#F9FAFB";
+        if (!selected) e.currentTarget.style.background = "var(--pro-surface-solid)";
       }}
       onMouseLeave={(e) => {
         if (!selected) e.currentTarget.style.background = "transparent";
@@ -196,7 +197,7 @@ function VoiceRow({
           {voice.gender === "female" && (
             <span
               className="text-[9px] px-1 py-0.5 rounded font-medium flex-shrink-0"
-              style={{ background: "#FCE7F3", color: "#9D174D" }}
+              style={{ background: "rgba(255,255,255,0.05)", color: "var(--pro-text)" }}
             >
               F
             </span>
@@ -204,7 +205,7 @@ function VoiceRow({
           {voice.gender === "male" && (
             <span
               className="text-[9px] px-1 py-0.5 rounded font-medium flex-shrink-0"
-              style={{ background: "#DBEAFE", color: "#1E40AF" }}
+              style={{ background: "rgba(255,255,255,0.05)", color: "var(--pro-text)" }}
             >
               M
             </span>
@@ -223,8 +224,8 @@ function VoiceRow({
           onPreview();
         }}
         className="flex-shrink-0 p-1.5 rounded transition-colors"
-        style={{ color: previewing ? "#000000" : "var(--pro-text-muted)" }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = "#F3F4F6"; }}
+        style={{ color: previewing ? "var(--pro-accent)" : "var(--pro-text-muted)" }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pro-surface-solid)"; }}
         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
         title={previewing ? "Stop preview" : "Preview voice"}
       >
@@ -237,7 +238,7 @@ function VoiceRow({
 
       {/* Selected checkmark */}
       {selected && (
-        <Check className="h-4 w-4 flex-shrink-0" style={{ color: "#000000" }} />
+        <Check className="h-4 w-4 flex-shrink-0" style={{ color: "var(--pro-accent)" }} />
       )}
     </div>
   );

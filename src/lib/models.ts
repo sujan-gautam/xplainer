@@ -58,31 +58,17 @@ export interface IProject extends Document {
 
 const SceneSchema = new Schema<IScene>(
   {
-    id: { type: Number, required: true },
-    caption: { type: String, required: true },
-    narration: { type: String, required: true },
-    takeaway: { type: String, required: true },
+    id: { type: Number },
+    caption: { type: String, default: "" },
+    narration: { type: String, default: "" },
+    takeaway: { type: String, default: "" },
     sceneType: { type: String, default: "default-flow" },
-    objects: [
-      {
-        id: String,
-        type: String,
-        description: String,
-        position: String,
-      },
-    ],
-    actions: [
-      {
-        subject: String,
-        action: String,
-        target: String,
-        description: String,
-      },
-    ],
-    transitionFromPrevious: String,
-    keyTerms: [String],
+    objects: { type: [Schema.Types.Mixed], default: [] },
+    actions: { type: [Schema.Types.Mixed], default: [] },
+    transitionFromPrevious: { type: String, default: "" },
+    keyTerms: { type: [String], default: [] },
   },
-  { _id: false }
+  { _id: false, strict: false }
 );
 
 const ProjectSchema = new Schema<IProject>(
@@ -96,11 +82,14 @@ const ProjectSchema = new Schema<IProject>(
     scenes: [SceneSchema],
     thumbnailUrl: { type: String },
   },
-  { timestamps: true }
+  { timestamps: true, strict: false }
 );
 
 // Compound index for efficient user project queries
 ProjectSchema.index({ userId: 1, updatedAt: -1 });
 
+// Delete cached model so schema changes apply on hot reload in dev
+if (mongoose.models.Project) delete mongoose.models.Project;
+
 export const Project: Model<IProject> =
-  (mongoose.models.Project as Model<IProject>) || mongoose.model<IProject>("Project", ProjectSchema);
+  mongoose.model<IProject>("Project", ProjectSchema);

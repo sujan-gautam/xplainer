@@ -11,6 +11,8 @@ import {
   Download,
   Music,
   Music2,
+  Subtitles,
+  TextQuote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +37,10 @@ interface PremiumControlsProps {
   onToggleMute: () => void;
   onToggleSoundFx: () => void;
   onDownloadScript: () => void;
+  showCaptions: boolean;
+  showTakeaway: boolean;
+  onToggleCaptions: () => void;
+  onToggleTakeaway: () => void;
 }
 
 /**
@@ -56,6 +62,10 @@ export function PremiumControls({
   onToggleMute,
   onToggleSoundFx,
   onDownloadScript,
+  showCaptions,
+  showTakeaway,
+  onToggleCaptions,
+  onToggleTakeaway,
 }: PremiumControlsProps) {
   const isPlaying = phase === "playing";
   const atStart = currentStep <= 1;
@@ -72,15 +82,15 @@ export function PremiumControls({
       >
         {/* Top row: progress bar */}
         <div className="flex items-center gap-3 mb-3">
-          <span className="text-xs font-mono text-gray-400 tabular-nums w-12 text-right">
+          <span className="text-xs font-mono tabular-nums w-12 text-right" style={{ color: "var(--pro-text-muted)" }}>
             0:{String((currentStep - 1) * 8).padStart(2, "0")}
           </span>
-          <div className="flex-1 relative h-1.5 bg-gray-700 rounded-full overflow-hidden">
+          <div className="flex-1 relative h-1.5 rounded-full overflow-hidden" style={{ background: "var(--pro-surface-alt)" }}>
             {/* Progress fill */}
             <motion.div
               className="absolute inset-y-0 left-0 rounded-full"
               style={{
-                background: "#FFFFFF",
+                background: "var(--pro-accent)",
               }}
               initial={false}
               animate={{ width: `${pct}%` }}
@@ -88,8 +98,8 @@ export function PremiumControls({
             />
             {/* Playhead dot */}
             <motion.div
-              className="absolute top-1/2 w-3.5 h-3.5 bg-white border-2 border-slate-900 rounded-full shadow-md"
-              style={{ transform: "translate(-50%, -50%)" }}
+              className="absolute top-1/2 w-3.5 h-3.5 border-2 rounded-full shadow-md"
+              style={{ transform: "translate(-50%, -50%)", background: "var(--pro-accent)", borderColor: "var(--pro-surface)" }}
               initial={false}
               animate={{ left: `${pct}%` }}
               transition={{ type: "spring", stiffness: 120, damping: 20 }}
@@ -98,12 +108,12 @@ export function PremiumControls({
             {Array.from({ length: totalSteps }).map((_, i) => (
               <div
                 key={i}
-                className="absolute top-0 bottom-0 w-px bg-slate-600/60"
-                style={{ left: `${((i + 1) / totalSteps) * 100}%` }}
+                className="absolute top-0 bottom-0 w-px"
+                style={{ left: `${((i + 1) / totalSteps) * 100}%`, background: "var(--pro-border)" }}
               />
             ))}
           </div>
-          <span className="text-xs font-mono text-slate-300 tabular-nums w-12">
+          <span className="text-xs font-mono tabular-nums w-12" style={{ color: "var(--pro-text-muted)" }}>
             0:{String(totalSteps * 8).padStart(2, "0")}
           </span>
         </div>
@@ -117,7 +127,10 @@ export function PremiumControls({
                 <button
                   onClick={onPrev}
                   disabled={atStart}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  style={{ color: "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pro-text)"; e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pro-text-muted)"; e.currentTarget.style.background = "transparent"; }}
                   aria-label="Previous step"
                 >
                   <SkipBack className="h-4 w-4" />
@@ -129,7 +142,8 @@ export function PremiumControls({
             {isPlaying ? (
               <motion.button
                 onClick={onPause}
-                className="w-11 h-11 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-lg hover:scale-105 transition-transform"
+                className="w-11 h-11 rounded-full text-black flex items-center justify-center shadow-lg hover:scale-105 transition-transform"
+                style={{ background: "var(--pro-accent)" }}
                 aria-label="Pause"
                 whileTap={{ scale: 0.92 }}
               >
@@ -139,7 +153,7 @@ export function PremiumControls({
               <motion.button
                 onClick={onReplay}
                 className="w-11 h-11 rounded-full text-black flex items-center justify-center hover:scale-105 transition-transform"
-                style={{ background: "#FFFFFF" }}
+                style={{ background: "var(--pro-accent)" }}
                 aria-label="Replay"
                 whileTap={{ scale: 0.92 }}
                 whileHover={{ rotate: -360 }}
@@ -151,7 +165,7 @@ export function PremiumControls({
               <motion.button
                 onClick={onPlay}
                 className="w-11 h-11 rounded-full text-black flex items-center justify-center hover:scale-105 transition-transform"
-                style={{ background: "#FFFFFF" }}
+                style={{ background: "var(--pro-accent)" }}
                 aria-label="Play"
                 whileTap={{ scale: 0.92 }}
               >
@@ -164,7 +178,10 @@ export function PremiumControls({
                 <button
                   onClick={onNext}
                   disabled={atEnd}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  style={{ color: "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pro-text)"; e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pro-text-muted)"; e.currentTarget.style.background = "transparent"; }}
                   aria-label="Next step"
                 >
                   <SkipForward className="h-4 w-4" />
@@ -175,12 +192,12 @@ export function PremiumControls({
           </div>
 
           {/* Center: step indicator */}
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700">
-            <span className="text-xs font-mono text-amber-300 font-semibold tabular-nums">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full border" style={{ background: "var(--pro-surface-solid)", borderColor: "var(--pro-border)" }}>
+            <span className="text-xs font-mono font-semibold tabular-nums" style={{ color: "var(--pro-accent)" }}>
               {String(Math.max(1, currentStep)).padStart(2, "0")}
             </span>
-            <span className="text-xs text-slate-500">/</span>
-            <span className="text-xs font-mono text-slate-400 tabular-nums">
+            <span className="text-xs" style={{ color: "var(--pro-text-muted)" }}>/</span>
+            <span className="text-xs font-mono tabular-nums" style={{ color: "var(--pro-text-muted)" }}>
               {String(totalSteps).padStart(2, "0")}
             </span>
           </div>
@@ -191,7 +208,10 @@ export function PremiumControls({
               <TooltipTrigger asChild>
                 <button
                   onClick={onToggleMute}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
+                  style={{ color: "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pro-text)"; e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pro-text-muted)"; e.currentTarget.style.background = "transparent"; }}
                   aria-label={muted ? "Unmute narration" : "Mute narration"}
                 >
                   {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -203,12 +223,43 @@ export function PremiumControls({
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
+                  onClick={onToggleCaptions}
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
+                  style={{ color: showCaptions ? "var(--pro-accent)" : "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                  aria-label={showCaptions ? "Hide captions" : "Show captions"}
+                >
+                  <Subtitles className="h-4 w-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{showCaptions ? "Hide captions (CC)" : "Show captions (CC)"}</TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={onToggleTakeaway}
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
+                  style={{ color: showTakeaway ? "var(--pro-accent)" : "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                  aria-label={showTakeaway ? "Hide key takeaway" : "Show key takeaway"}
+                >
+                  <TextQuote className="h-4 w-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{showTakeaway ? "Hide key takeaway" : "Show key takeaway"}</TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
                   onClick={onToggleSoundFx}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-                    soundFxOn
-                      ? "text-amber-300 hover:bg-slate-800"
-                      : "text-slate-500 hover:bg-slate-800"
-                  }`}
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
+                  style={{ color: soundFxOn ? "var(--pro-accent)" : "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   aria-label={soundFxOn ? "Disable sound effects" : "Enable sound effects"}
                 >
                   {soundFxOn ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />}
@@ -221,7 +272,10 @@ export function PremiumControls({
               <TooltipTrigger asChild>
                 <button
                   onClick={onDownloadScript}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
+                  style={{ color: "var(--pro-text-muted)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pro-text)"; e.currentTarget.style.background = "var(--pro-surface)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pro-text-muted)"; e.currentTarget.style.background = "transparent"; }}
                   aria-label="Download script"
                 >
                   <Download className="h-4 w-4" />

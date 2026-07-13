@@ -23,6 +23,7 @@ interface ExportResult {
   blob: Blob;
   url: string;
   duration: number;
+  mimeType: string;
 }
 
 /**
@@ -53,7 +54,9 @@ export async function recordCanvasVideo(opts: ExportOptions): Promise<ExportResu
   }
 
   // Set up MediaRecorder
-  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+  const mimeType = MediaRecorder.isTypeSupported("video/mp4")
+    ? "video/mp4"
+    : MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
     ? "video/webm;codecs=vp9,opus"
     : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
     ? "video/webm;codecs=vp8,opus"
@@ -76,7 +79,7 @@ export async function recordCanvasVideo(opts: ExportOptions): Promise<ExportResu
       const blob = new Blob(chunks, { type: mimeType });
       const url = URL.createObjectURL(blob);
       const duration = (Date.now() - startTime) / 1000;
-      resolve({ blob, url, duration });
+      resolve({ blob, url, duration, mimeType });
     };
 
     recorder.onerror = (e) => reject(e);

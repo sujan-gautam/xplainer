@@ -21,9 +21,9 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "Whiteboard Explainer — Turn any topic into a visual story",
+  title: "Shree AI (श्री) — Premium AI Explainer",
   description:
-    "Type any topic and watch a hand-drawn whiteboard animation explain it — with synced narration, Mermaid diagrams, and progressive visual reveals. Powered by AI, free TTS, and Framer Motion.",
+    "Type any topic and watch a premium whiteboard animation explain it.",
   keywords: [
     "whiteboard",
     "explainer",
@@ -38,16 +38,16 @@ export const metadata: Metadata = {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },
   openGraph: {
-    title: "Whiteboard Explainer",
-    description: "Turn any topic into a hand-drawn visual explainer with AI.",
-    url: "https://chat.z.ai",
-    siteName: "Z.ai",
+    title: "Shree AI (श्री)",
+    description: "Premium AI Explainer.",
+    url: "https://shree.ai",
+    siteName: "Shree AI",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Whiteboard Explainer",
-    description: "Turn any topic into a hand-drawn visual explainer with AI.",
+    title: "Shree AI (श्री)",
+    description: "Premium AI Explainer.",
   },
 };
 
